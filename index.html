@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ShabdRush — Hindi to English Journey</title>
+
+  <!--
+    MANDATORY for YouTube Playables:
+    Load the YouTube Playables SDK BEFORE any game scripts.
+    Locally it safely does nothing.
+  -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="app" id="app">
+    <!-- Persistent Top Bar -->
+    <header class="topbar">
+      <button class="icon-btn" id="homeBtn" type="button" aria-label="Journey Map" title="Journey Map">
+        ⌂
+      </button>
+      <div class="brand">
+        <span class="brand-hi">शब्द रश</span>
+        <span class="brand-title-pill" id="playerTitlePill">Learner</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="shopBtn" type="button" aria-label="Coin Shop" title="Coin Shop">
+          🛍️
+        </button>
+        <button class="icon-btn" id="guideBtn" type="button" aria-label="Grammar Guide" title="Grammar Guide">
+          📘
+        </button>
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- HOME: JOURNEY MAP -->
+    <section class="screen active" id="homeScreen" aria-label="Journey map">
+      <div class="mascot-bar" id="mascotBar">
+        <div class="mascot-avatar" id="mascotAvatar">🦜</div>
+        <div class="mascot-bubble">
+          <strong id="mascotName">Mitthu</strong>
+          <span id="mascotText">Namaste! Ready for 1 minute of English?</span>
+        </div>
+      </div>
+
+      <div class="player-strip">
+        <div class="mini-stat" title="Coins">
+          <span>🪙</span>
+          <strong id="coinsVal">0</strong>
+        </div>
+        <div class="mini-stat" title="Day Streak">
+          <span>🔥</span>
+          <strong id="homeBestStreak">1d</strong>
+        </div>
+        <div class="mini-stat" title="Streak Shields">
+          <span>🛡️</span>
+          <strong id="shieldsVal">1</strong>
+        </div>
+        <div class="mini-stat" title="Total Stars">
+          <span>⭐</span>
+          <strong id="homeStarsTotal">0</strong>
+        </div>
+      </div>
+
+      <div class="daily-goal-card" id="dailyGoalCard">
+        <div class="dg-top">
+          <strong id="dailyGoalTitle">🎯 Daily Goal: 0 / 10</strong>
+          <span class="dg-reward" id="dailyGoalReward">🎁 +25 🪙</span>
+        </div>
+        <div class="dg-track">
+          <div class="dg-fill" id="dailyGoalFill"></div>
+        </div>
+      </div>
+
+      <div class="arcade-row">
+        <button class="quick-mix-btn" id="quickMixBtn" type="button">
+          <span>⚡ Quick Mix</span>
+          <small>8 random</small>
+        </button>
+        <button class="pairs-btn" id="pairsBtn" type="button">
+          <span>🎴 Tap Pairs</span>
+          <small>Speed match</small>
+        </button>
+      </div>
+
+      <button class="cert-banner hidden" id="certBanner" type="button">
+        <span>🎓</span>
+        <strong>Your Fluency Certificate is Ready!</strong>
+        <span>View →</span>
+      </button>
+
+      <button class="recall-banner hidden" id="recallBanner" type="button">
+        <span class="recall-icon">🧠</span>
+        <span class="recall-copy">
+          <strong>2× Bonus Recall Ready!</strong>
+          <small id="recallCountText">Practice missed words for double coins</small>
+        </span>
+        <span class="recall-cta">Play →</span>
+      </button>
+
+      <div class="hero-compact">
+        <h1>Your English Journey</h1>
+        <p>Short 1-minute games built for how Hindi speakers think &amp; learn.</p>
+      </div>
+
+      <div class="journey-list" id="journeyList"></div>
+
+      <div class="badges-box">
+        <div class="badges-title">Your Badges</div>
+        <div class="badges-row" id="badgesRow"></div>
+      </div>
+
+      <footer class="home-footer">
+        <span id="masterySummary">0 / 8 Worlds · 0 / 24 Stars</span>
+        <button class="text-link-btn" id="resetProgressBtn" type="button">Reset</button>
+      </footer>
+    </section>
+
+    <!-- PLAY SCREEN (Shared HUD + Mode Views) -->
+    <section class="screen" id="playScreen" aria-label="Game screen">
+      <div class="game-hud">
+        <div class="hud-chip">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hudScore">0</span>
+        </div>
+        <div class="hud-chip streak-chip" id="streakChip">
+          <span class="hud-label">Streak</span>
+          <span class="hud-value">🔥 <span id="hudStreak">0</span></span>
+        </div>
+        <div class="hud-chip">
+          <span class="hud-label" id="hudRightLabel">Step</span>
+          <span class="hud-value" id="hudRightValue">1/10</span>
+        </div>
+      </div>
+
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- MODE 1: SHABD POP (Quick Match) -->
+      <div class="mode-view hidden" id="shabdView">
+        <div class="card-main">
+          <div class="pill-tag" id="shabdTag">World 1 · First Words</div>
+          <div class="word-emoji" id="shabdEmoji">💧</div>
+          <div class="hindi-word" id="shabdHindi">पानी</div>
+          <div class="hinglish-word" id="shabdHinglish">paani</div>
+          <p class="prompt-hint">Tap the matching English word</p>
+        </div>
+        <div class="options-grid" id="shabdOptions"></div>
+      </div>
+
+      <!-- MODE 2: SENTENCE FLIP (Block Builder) -->
+      <div class="mode-view hidden" id="sentenceView">
+        <div class="card-main sentence-card">
+          <div class="pill-tag">World 2 · Sentence Flip</div>
+          <div class="hindi-sentence" id="sentHindi">मैं पानी पीता हूँ</div>
+          <div class="hinglish-word" id="sentHinglish">Main paani peeta hoon</div>
+          <p class="prompt-hint">Tap words in English order</p>
+        </div>
+
+        <div class="build-zone" id="buildZone" aria-label="Your sentence"></div>
+        <div class="tile-bank" id="tileBank" aria-label="Word choices"></div>
+
+        <div class="sentence-actions" id="sentenceActions">
+          <button class="ghost-btn-sm" id="clearSentenceBtn" type="button">Clear</button>
+          <button class="primary-btn-sm" id="checkSentenceBtn" type="button" disabled>Check</button>
+        </div>
+      </div>
+
+      <!-- MODE 3: SITUATION CHAT (Mini Story) -->
+      <div class="mode-view hidden" id="chatView">
+        <div class="chat-header">
+          <span class="chat-avatar" id="chatAvatar">🧑‍🍳</span>
+          <div class="chat-meta">
+            <strong id="chatSceneTitle">At a Café</strong>
+            <span id="chatSceneSub">कैफ़े में · Real-life reply</span>
+          </div>
+          <div class="confidence-pill">
+            <span>💪</span>
+            <span id="confidenceVal">100%</span>
+          </div>
+        </div>
+
+        <div class="chat-thread" id="chatThread"></div>
+        <div class="chat-choices" id="chatChoices"></div>
+      </div>
+
+      <!-- MODE 4: TRAP BUSTER (Boss Fight) -->
+      <div class="mode-view hidden" id="trapView">
+        <div class="boss-card" id="bossCard">
+          <div class="boss-top">
+            <span class="boss-emoji" id="bossEmoji">👾</span>
+            <div class="boss-info">
+              <strong id="bossName">Galti Monster</strong>
+              <div class="hp-track">
+                <div class="hp-fill" id="bossHpFill"></div>
+              </div>
+            </div>
+            <div class="hearts-row" id="playerHearts">❤️❤️❤️</div>
+          </div>
+          <div class="trap-prompt">
+            <div class="hindi-sentence" id="trapHindi">मेरा नाम राहुल है।</div>
+            <div class="hinglish-word" id="trapHinglish">Mera naam Rahul hai.</div>
+            <p class="prompt-hint">Pick the natural English — dodge the trap!</p>
+          </div>
+        </div>
+        <div class="trap-choices" id="trapChoices"></div>
+      </div>
+
+      <!-- MODE 5: GRAMMAR MASTER (12 Tenses, Prepositions & Core Rules) -->
+      <div class="mode-view hidden" id="grammarView">
+        <div class="card-main">
+          <div class="grammar-top-row">
+            <span class="pill-tag" id="grammarTag">Simple Present</span>
+            <button class="hint-pill-btn" id="grammarHintBtn" type="button">💡 Rule</button>
+          </div>
+          <div class="hindi-sentence" id="grammarHindi">वह रोज़ सुबह दौड़ता है।</div>
+          <div class="hinglish-word" id="grammarHinglish">Wah roz subah daudta hai.</div>
+          <div class="blank-sentence" id="grammarBlank">He ___ every morning.</div>
+          <div class="inline-rule hidden" id="grammarInlineRule"></div>
+        </div>
+        <div class="options-grid" id="grammarOptions"></div>
+      </div>
+
+      <!-- MODE 6: TAP-THE-PAIRS (Speed Match) -->
+      <div class="mode-view hidden" id="pairsView">
+        <div class="card-main pairs-header-card">
+          <div class="pill-tag">🎴 Speed Match · Tap Pairs</div>
+          <p class="prompt-hint">Tap a Hindi word, then its matching English meaning!</p>
+        </div>
+        <div class="pairs-grid">
+          <div class="pairs-col" id="pairsHindiCol"></div>
+          <div class="pairs-col" id="pairsEngCol"></div>
+        </div>
+      </div>
+
+      <!-- Shared Zero-Shame Feedback Bar -->
+      <div class="feedback-bar hidden" id="feedbackBar" aria-live="polite">
+        <div class="feedback-text">
+          <strong id="feedbackTitle">Shabash!</strong>
+          <span id="feedbackBody">Please give me some water.</span>
+        </div>
+        <div class="feedback-actions">
+          <button class="listen-btn hidden" id="listenBtn" type="button" title="Hear pronunciation" aria-label="Hear pronunciation">🔊</button>
+          <button class="listen-btn hidden" id="slowListenBtn" type="button" title="Hear slowly" aria-label="Hear slowly">🐢</button>
+          <button class="next-btn" id="nextBtn" type="button">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section class="screen" id="resultScreen" aria-label="Results screen">
+      <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h2 class="result-title" id="resultTitle">Awesome!</h2>
+        <p class="result-sub" id="resultSub">World 1 complete</p>
+        <div class="stars-row" id="resultStars">⭐⭐⭐</div>
+
+        <div class="result-stats">
+          <div class="result-stat">
+            <span class="r-label">Score</span>
+            <span class="r-val" id="resScore">0</span>
+          </div>
+          <div class="result-stat">
+            <span class="r-label">Coins</span>
+            <span class="r-val" id="resCoins">+0</span>
+          </div>
+          <div class="result-stat">
+            <span class="r-label">Streak</span>
+            <span class="r-val" id="resStreak">0</span>
+          </div>
+        </div>
+
+        <div class="unlock-note hidden" id="unlockNote"></div>
+        <div class="teaser-note hidden" id="teaserNote"></div>
+
+        <div class="result-actions">
+          <button class="primary-btn" id="nextWorldBtn" type="button">Continue Journey →</button>
+          <button class="secondary-btn" id="playAgainBtn" type="button">Play Again</button>
+          <button class="ghost-btn" id="backHomeBtn" type="button">Journey Map</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Toast (Shield saved streak / Badge unlocked) -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Pause Overlay (YouTube Playables onPause) -->
+    <div class="overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Game paused">
+      <div class="overlay-card">
+        <h2>Paused</h2>
+        <p>Your progress is safe. Tap below to continue!</p>
+        <button class="primary-btn" id="resumeBtn" type="button">Resume</button>
+      </div>
+    </div>
+
+    <!-- Coin Shop Modal -->
+    <div class="overlay hidden" id="shopOverlay" role="dialog" aria-modal="true" aria-label="Coin Shop">
+      <div class="guide-modal">
+        <div class="guide-header">
+          <div>
+            <h2>🛍️ Coin Shop</h2>
+            <p>You have <strong id="shopCoinsVal">0</strong> 🪙 coins</p>
+          </div>
+          <button class="icon-btn" id="closeShopBtn" type="button" aria-label="Close shop">✕</button>
+        </div>
+        <div class="guide-body" id="shopBody"></div>
+      </div>
+    </div>
+
+    <!-- Completion Certificate Modal -->
+    <div class="overlay hidden" id="certOverlay" role="dialog" aria-modal="true" aria-label="Completion Certificate">
+      <div class="cert-modal">
+        <div class="cert-badge">🎓</div>
+        <div class="cert-kicker">SHABDRUSH · शब्द रश</div>
+        <h2>Certificate of Achievement</h2>
+        <p class="cert-line">Awarded to</p>
+        <div class="cert-recipient" id="certTitle">Fluent Pro</div>
+        <p class="cert-body">for completing all 8 worlds of the Hindi → English journey — vocabulary, sentences, conversations, all 12 tenses, prepositions, grammar &amp; fluent idioms!</p>
+        <div class="cert-stats" id="certStats">8/8 Worlds · 24 Stars</div>
+        <div class="cert-date" id="certDate"></div>
+        <button class="primary-btn" id="closeCertBtn" type="button">Awesome! Close</button>
+      </div>
+    </div>
+
+    <!-- Reset Progress Confirmation Modal -->
+    <div class="overlay hidden" id="resetOverlay" role="dialog" aria-modal="true" aria-label="Reset progress">
+      <div class="overlay-card">
+        <h2>Reset Progress?</h2>
+        <p>This will clear your coins, stars, badges, and saved streak.</p>
+        <div class="modal-btn-row">
+          <button class="ghost-btn" id="cancelResetBtn" type="button">Cancel</button>
+          <button class="danger-btn" id="confirmResetBtn" type="button">Reset All</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pocket Grammar Guide Modal -->
+    <div class="overlay hidden" id="guideOverlay" role="dialog" aria-modal="true" aria-label="Grammar Pocket Guide">
+      <div class="guide-modal">
+        <div class="guide-header">
+          <div>
+            <h2>📘 Grammar Pocket Guide</h2>
+            <p>Easy Hindi → English shortcuts</p>
+          </div>
+          <button class="icon-btn" id="closeGuideBtn" type="button" aria-label="Close guide">✕</button>
+        </div>
+
+        <div class="guide-tabs" role="tablist">
+          <button class="guide-tab active" data-tab="tenses" type="button">12 Tenses</button>
+          <button class="guide-tab" data-tab="prepositions" type="button">Prepositions</button>
+          <button class="guide-tab" data-tab="rules" type="button">Quick Rules</button>
+        </div>
+
+        <div class="guide-body" id="guideBody"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="ytgame-wrapper.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
